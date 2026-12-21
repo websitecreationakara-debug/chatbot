@@ -1,0 +1,13 @@
+{
+  "name": "meta-telegram-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "register-telegram-webhook": "node scripts/register-telegram-webhook.js",
+    "get-chat-id": "node scripts/get-chat-id.js"
+  }
+}
