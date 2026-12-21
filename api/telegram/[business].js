@@ -1,5 +1,5 @@
 import { getBusiness } from "../../lib/businesses.js";
-import { downloadTelegramFile, sendTelegramMessage } from "../../lib/telegram.js";
+import { downloadTelegramFile, sendTelegramMessage, sendTelegramPhoto } from "../../lib/telegram.js";
 import { claimEvent } from "../../lib/store.js";
 import { handleIncomingMessage } from "../../lib/pipeline.js";
 
@@ -41,7 +41,10 @@ export default async function handler(req, res) {
     }
 
     const botToken = process.env[business.channels.telegram.botTokenEnv];
-    const send = (text) => sendTelegramMessage(botToken, message.chat.id, text);
+    const send = ({ text, imageUrl }) =>
+      imageUrl
+        ? sendTelegramPhoto(botToken, message.chat.id, imageUrl, text)
+        : sendTelegramMessage(botToken, message.chat.id, text);
     const customerId = String(message.chat.id);
     const customerName = message.from?.first_name || message.from?.username || null;
 

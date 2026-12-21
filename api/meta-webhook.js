@@ -3,7 +3,9 @@ import {
   verifyMetaSignature,
   verifyMetaChallenge,
   sendGraphMessage,
+  sendGraphPhoto,
   sendWhatsAppMessage,
+  sendWhatsAppImage,
   downloadWhatsAppMedia,
   downloadMetaAttachment,
   getGraphProfileName,
@@ -33,7 +35,10 @@ async function handleWhatsAppChange(value) {
     if (!isNew) continue;
 
     const accessToken = process.env[business.channels.whatsapp.accessTokenEnv];
-    const send = (text) => sendWhatsAppMessage(accessToken, value.metadata.phone_number_id, msg.from, text);
+    const send = ({ text, imageUrl }) =>
+      imageUrl
+        ? sendWhatsAppImage(accessToken, value.metadata.phone_number_id, msg.from, imageUrl, text)
+        : sendWhatsAppMessage(accessToken, value.metadata.phone_number_id, msg.from, text);
 
     let message;
     if (msg.type === "text") {
@@ -65,7 +70,14 @@ async function handleGraphMessaging(platform, pageId, events) {
     if (!isNew) continue;
 
     const pageAccessToken = process.env[business.channels[platform].pageAccessTokenEnv];
-    const send = (text) => sendGraphMessage(pageAccessToken, event.sender.id, text);
+    // Graph attachments carry no caption field, so a photo reply is sent as
+    // the image followed by a second message with the reply text.
+    const send = async ({ text, imageUrl }) => {
+      if (imageUrl) {
+        await sendGraphPhoto(pageAccessToken, event.sender.id, imageUrl);
+      }
+      return sendGraphMessage(pageAccessToken, event.sender.id, text);
+    };
 
     let message;
     const attachment = event.message.attachments?.[0];
