@@ -61,7 +61,7 @@
     "label": "Sora Sake",
     "tone": "Friendly, concise assistant for an alcohol/sake shop. Reply in whichever language the customer used (Khmer or English). Never advise on quantities for minors.",
     "productsApi": {
-      "baseUrl": "https://REPLACE-WITH-DEPLOYED-WORKER-URL.workers.dev",
+      "baseUrl": "https://sorasake.wine",
       "searchPath": "/api/products",
       "authHeader": "Authorization",
       "secretEnv": "SORA_SAKE_PRODUCTS_API_KEY"
