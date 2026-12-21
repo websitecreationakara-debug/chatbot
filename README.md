@@ -4,14 +4,14 @@ Multi-channel shop assistant for BOSBA Premium Foods, BOSBA Drink Snack, and Sor
 
 ## How it works
 
-1. Each business has its own Telegram bot and its own Meta channels (WhatsApp/Messenger/Instagram), all mapped in `config/businesses.json`.
+1. Each business has its own Telegram bot and its own Meta channels (WhatsApp/Messenger/Instagram), all mapped in `config/businesses.json` — this file is committed to the repo (it only holds labels, URLs, and platform IDs, never a secret value, just the *names* of the env vars that hold secrets), so editing it locally means committing and redeploying for the change to reach Vercel.
 2. `api/telegram/[business].js` handles that business's Telegram webhook; `api/meta-webhook.js` handles all Meta events for all three businesses (Meta sends one subscription per App, so the handler looks up the business by the incoming Page/WABA/IG account id).
 3. Both handlers hand the message to `lib/pipeline.js`, which: transcribes voice notes (`lib/transcribe.js`, ElevenLabs Scribe) or describes photos (`lib/llm.js`), searches the business's product catalog (`lib/catalogs.js`), drafts a reply (`lib/llm.js`), and either sends it or — if confidence is low — holds the reply and notifies the owner over Telegram instead of guessing.
 4. Conversation history, webhook idempotency, and pending-escalation state all live in Upstash Redis (`lib/store.js`), TTL'd so nothing grows unbounded.
 
 ## One-time setup
 
-1. `cp .env.example .env` and `cp config/businesses.example.json config/businesses.json`.
+1. `cp .env.example .env`. (`config/businesses.json` is already in the repo with placeholder values — edit it directly.)
 2. For each business, create a Telegram bot via @BotFather and put its token in the matching `TELEGRAM_BOT_TOKEN_<BUSINESS>` env var. Pick any secret string for `TELEGRAM_WEBHOOK_SECRET_<BUSINESS>`.
 3. Set `KV_REST_API_URL` / `KV_REST_API_TOKEN` (Upstash Redis via Vercel KV) and `ELEVENLABS_API_KEY`.
 4. Set `ANTHROPIC_API_KEY`. `lib/llm.js` calls the Claude Messages API directly (raw `fetch`, no SDK) using `claude-haiku-4-5` — the cheapest current Claude model, picked since this is a low-volume support bot; bump the `MODEL` constant to `claude-sonnet-5` if replies need to get smarter.

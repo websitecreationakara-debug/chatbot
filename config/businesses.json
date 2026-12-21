@@ -1,0 +1,89 @@
+{
+  "bosba-premium-foods": {
+    "label": "BOSBA Premium Foods",
+    "tone": "Friendly, concise assistant for a premium specialty food shop. Reply in whichever language the customer used (Khmer or English).",
+    "productsApi": {
+      "baseUrl": "https://REPLACE-WITH-DEPLOYED-WORKER-URL.workers.dev",
+      "searchPath": "/api/product-search",
+      "authHeader": "Authorization",
+      "secretEnv": "BOSBA_PREMIUM_FOODS_STOCK_SYNC_SECRET"
+    },
+    "channels": {
+      "telegram": {
+        "botTokenEnv": "TELEGRAM_BOT_TOKEN_BOSBA_PREMIUM_FOODS",
+        "webhookSecretEnv": "TELEGRAM_WEBHOOK_SECRET_BOSBA_PREMIUM_FOODS"
+      },
+      "messenger": {
+        "pageId": "REPLACE_WITH_FB_PAGE_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_BOSBA_PREMIUM_FOODS"
+      },
+      "instagram": {
+        "igAccountId": "REPLACE_WITH_IG_BUSINESS_ACCOUNT_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_BOSBA_PREMIUM_FOODS"
+      },
+      "whatsapp": {
+        "phoneNumberId": "REPLACE_WITH_WA_PHONE_NUMBER_ID",
+        "accessTokenEnv": "WHATSAPP_ACCESS_TOKEN_BOSBA_PREMIUM_FOODS"
+      }
+    },
+    "ownerTelegramChatIdEnv": "OWNER_TELEGRAM_CHAT_ID_BOSBA_PREMIUM_FOODS"
+  },
+  "bosba-drink-snack": {
+    "label": "BOSBA Drink Snack",
+    "tone": "Friendly, concise assistant for a drinks & snacks shop. Reply in whichever language the customer used (Khmer or English).",
+    "productsApi": {
+      "baseUrl": "https://REPLACE-WITH-DEPLOYED-WORKER-URL.workers.dev",
+      "searchPath": "/api/products",
+      "authHeader": "Authorization",
+      "secretEnv": "BOSBA_DRINK_SNACK_PRODUCTS_API_KEY"
+    },
+    "channels": {
+      "telegram": {
+        "botTokenEnv": "TELEGRAM_BOT_TOKEN_BOSBA_DRINK_SNACK",
+        "webhookSecretEnv": "TELEGRAM_WEBHOOK_SECRET_BOSBA_DRINK_SNACK"
+      },
+      "messenger": {
+        "pageId": "REPLACE_WITH_FB_PAGE_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_BOSBA_DRINK_SNACK"
+      },
+      "instagram": {
+        "igAccountId": "REPLACE_WITH_IG_BUSINESS_ACCOUNT_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_BOSBA_DRINK_SNACK"
+      },
+      "whatsapp": {
+        "phoneNumberId": "REPLACE_WITH_WA_PHONE_NUMBER_ID",
+        "accessTokenEnv": "WHATSAPP_ACCESS_TOKEN_BOSBA_DRINK_SNACK"
+      }
+    },
+    "ownerTelegramChatIdEnv": "OWNER_TELEGRAM_CHAT_ID_BOSBA_DRINK_SNACK"
+  },
+  "sora-sake": {
+    "label": "Sora Sake",
+    "tone": "Friendly, concise assistant for an alcohol/sake shop. Reply in whichever language the customer used (Khmer or English). Never advise on quantities for minors.",
+    "productsApi": {
+      "baseUrl": "https://REPLACE-WITH-DEPLOYED-WORKER-URL.workers.dev",
+      "searchPath": "/api/products",
+      "authHeader": "Authorization",
+      "secretEnv": "SORA_SAKE_PRODUCTS_API_KEY"
+    },
+    "channels": {
+      "telegram": {
+        "botTokenEnv": "TELEGRAM_BOT_TOKEN_SORA_SAKE",
+        "webhookSecretEnv": "TELEGRAM_WEBHOOK_SECRET_SORA_SAKE"
+      },
+      "messenger": {
+        "pageId": "REPLACE_WITH_FB_PAGE_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_SORA_SAKE"
+      },
+      "instagram": {
+        "igAccountId": "REPLACE_WITH_IG_BUSINESS_ACCOUNT_ID",
+        "pageAccessTokenEnv": "META_PAGE_ACCESS_TOKEN_SORA_SAKE"
+      },
+      "whatsapp": {
+        "phoneNumberId": "REPLACE_WITH_WA_PHONE_NUMBER_ID",
+        "accessTokenEnv": "WHATSAPP_ACCESS_TOKEN_SORA_SAKE"
+      }
+    },
+    "ownerTelegramChatIdEnv": "OWNER_TELEGRAM_CHAT_ID_SORA_SAKE"
+  }
+}
