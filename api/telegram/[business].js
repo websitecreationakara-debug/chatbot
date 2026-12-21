@@ -43,6 +43,7 @@ export default async function handler(req, res) {
     const botToken = process.env[business.channels.telegram.botTokenEnv];
     const send = (text) => sendTelegramMessage(botToken, message.chat.id, text);
     const customerId = String(message.chat.id);
+    const customerName = message.from?.first_name || message.from?.username || null;
 
     try {
       if (message.voice) {
@@ -51,6 +52,7 @@ export default async function handler(req, res) {
           business,
           platform: "telegram",
           customerId,
+          customerName,
           message: { type: "voice", mediaBuffer: buffer, filename: "voice.ogg" },
           send,
         });
@@ -61,6 +63,7 @@ export default async function handler(req, res) {
           business,
           platform: "telegram",
           customerId,
+          customerName,
           message: { type: "photo", mediaBuffer: buffer, mimeType: "image/jpeg" },
           send,
         });
@@ -69,6 +72,7 @@ export default async function handler(req, res) {
           business,
           platform: "telegram",
           customerId,
+          customerName,
           message: { type: "text", text: message.text },
           send,
         });

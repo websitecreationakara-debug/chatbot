@@ -1,4 +1,5 @@
 import { loadBusinesses } from "../lib/businesses.js";
+import { requireStatusAuth } from "../lib/auth.js";
 
 const CHANNEL_ENV_KEYS = {
   telegram: (c) => c.telegram?.botTokenEnv,
@@ -15,6 +16,8 @@ function channelStatus(channels = {}) {
 }
 
 export default async function handler(req, res) {
+  if (!requireStatusAuth(req, res)) return;
+
   let businesses = [];
   try {
     businesses = Object.entries(loadBusinesses()).map(([slug, b]) => ({
@@ -109,6 +112,12 @@ export default async function handler(req, res) {
     color: var(--muted);
   }
   .badge.on { color: var(--on); border-color: var(--on); }
+  .chat-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chat-row + .chat-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .chat-name { font-weight: 600; }
+  .chat-meta { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+  .chat-stage { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+  #chats-empty { color: var(--muted); font-size: 0.85rem; font-style: italic; }
   .trace { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   .trace-row { display: flex; gap: 6px; }
   .trace-row .trace-node { flex: 1; }
@@ -147,7 +156,13 @@ export default async function handler(req, res) {
 
   <div class="layout">
     <div class="col">
-      <h2>Configured businesses</h2>
+      <h2>Recent chats</h2>
+      <div class="card" id="chats-card">
+        <div id="chats-empty">No conversations yet.</div>
+        <div id="chats-list"></div>
+      </div>
+
+      <h2 style="margin-top:8px;">Configured businesses</h2>
       ${businessCards}
 
       <h2 style="margin-top:8px;">Webhook endpoints</h2>
@@ -207,12 +222,42 @@ export default async function handler(req, res) {
       'send': { in: 'reply.write / ask.owner', out: 'customer', desc: 'Reply delivered back over the originating channel (lib/telegram.js / lib/meta.js).' },
     };
 
+    // Customer names are attacker-controlled (set via their Telegram/Meta
+    // profile) — always escape before inserting into the DOM via innerHTML.
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
     const inspectorEl = document.getElementById('inspector');
     const logEl = document.getElementById('trace-log');
+    const chatsListEl = document.getElementById('chats-list');
+    const chatsEmptyEl = document.getElementById('chats-empty');
     let lastAt = 0;
     let selectedEl = null;
 
-    function inspect(stage) {
+    async function pollChats() {
+      try {
+        const res = await fetch('/api/chats');
+        const { chats } = await res.json();
+        chatsEmptyEl.style.display = chats.length ? 'none' : '';
+        chatsListEl.innerHTML = chats
+          .map(function (c) {
+            const name = c.customerName ? escapeHtml(c.customerName) : 'Unknown customer';
+            const ago = Math.max(0, Math.round((Date.now() - c.at) / 1000));
+            const agoText = ago < 60 ? ago + 's ago' : ago < 3600 ? Math.round(ago / 60) + 'm ago' : Math.round(ago / 3600) + 'h ago';
+            return '<div class="chat-row">' +
+              '<div><div class="chat-name">' + name + '</div>' +
+              '<div class="chat-stage">' + escapeHtml(c.business) + ' · ' + escapeHtml(c.platform) + ' · ' + escapeHtml(c.lastStage) + '</div></div>' +
+              '<div class="chat-meta">' + agoText + '</div>' +
+              '</div>';
+          })
+          .join('');
+      } catch {}
+    }
+
+    function inspect(stage, detail) {
       const info = NODE_INFO[stage];
       if (!info) return;
       if (selectedEl) selectedEl.classList.remove('selected');
@@ -222,21 +267,22 @@ export default async function handler(req, res) {
         '<dt>node</dt><dd>' + stage + '</dd>' +
         '<dt>in</dt><dd>' + info.in + '</dd>' +
         '<dt>out</dt><dd>' + info.out + '</dd>' +
-        '<dt>what it does</dt><dd class="desc">' + info.desc + '</dd>';
+        '<dt>what it does</dt><dd class="desc">' + info.desc + '</dd>' +
+        (detail ? '<dt>this message</dt><dd>' + detail + '</dd>' : '');
     }
 
     document.querySelectorAll('.trace-node').forEach(function (el) {
       el.addEventListener('click', function () { inspect(el.dataset.stage); });
     });
 
-    function pulse(stage, business, platform) {
+    function pulse(stage, business, platform, detail) {
       const el = document.querySelector('[data-stage="' + CSS.escape(stage) + '"]');
       if (el) {
         el.classList.add('active');
         setTimeout(function () { el.classList.remove('active'); }, 900);
       }
-      logEl.textContent = business + ' · ' + platform + ' · ' + stage;
-      inspect(stage);
+      logEl.textContent = business + ' · ' + platform + ' · ' + stage + (detail ? ' · ' + detail : '');
+      inspect(stage, detail);
     }
 
     async function poll() {
@@ -245,7 +291,7 @@ export default async function handler(req, res) {
         const { events } = await res.json();
         const fresh = events.filter(function (e) { return e.at > lastAt; });
         fresh.forEach(function (e, i) {
-          setTimeout(function () { pulse(e.stage, e.business, e.platform); }, i * 200);
+          setTimeout(function () { pulse(e.stage, e.business, e.platform, e.detail); }, i * 200);
         });
         if (events.length) {
           lastAt = Math.max.apply(null, events.map(function (e) { return e.at; }).concat(lastAt));
@@ -254,7 +300,9 @@ export default async function handler(req, res) {
     }
 
     poll();
+    pollChats();
     setInterval(poll, 1500);
+    setInterval(pollChats, 3000);
   </script>
 </body>
 </html>`);

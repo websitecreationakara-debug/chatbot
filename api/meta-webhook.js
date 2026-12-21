@@ -6,6 +6,7 @@ import {
   sendWhatsAppMessage,
   downloadWhatsAppMedia,
   downloadMetaAttachment,
+  getGraphProfileName,
 } from "../lib/meta.js";
 import { claimEvent } from "../lib/store.js";
 import { handleIncomingMessage } from "../lib/pipeline.js";
@@ -47,7 +48,10 @@ async function handleWhatsAppChange(value) {
       continue;
     }
 
-    await handleIncomingMessage({ business, platform: "whatsapp", customerId: msg.from, message, send });
+    const contact = (value.contacts ?? []).find((c) => c.wa_id === msg.from);
+    const customerName = contact?.profile?.name ?? null;
+
+    await handleIncomingMessage({ business, platform: "whatsapp", customerId: msg.from, customerName, message, send });
   }
 }
 
@@ -77,7 +81,9 @@ async function handleGraphMessaging(platform, pageId, events) {
       continue;
     }
 
-    await handleIncomingMessage({ business, platform, customerId: event.sender.id, message, send });
+    const customerName = await getGraphProfileName(pageAccessToken, event.sender.id);
+
+    await handleIncomingMessage({ business, platform, customerId: event.sender.id, customerName, message, send });
   }
 }
 
