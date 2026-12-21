@@ -2,6 +2,7 @@ import { getBusiness } from "../../lib/businesses.js";
 import { downloadTelegramFile, sendTelegramMessage, sendTelegramPhoto } from "../../lib/telegram.js";
 import { claimEvent } from "../../lib/store.js";
 import { handleIncomingMessage } from "../../lib/pipeline.js";
+import { alertOwner } from "../../lib/alerts.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -84,6 +85,7 @@ export default async function handler(req, res) {
       // A pipeline failure (bad LLM response, catalog API down, etc.) shouldn't
       // make Telegram retry the same update forever — ack it and move on.
       console.error(`[telegram:${slug}] pipeline error`, err);
+      await alertOwner(business, `[${business.label}] Bot error (telegram): ${err.message}`);
     }
 
     res.status(200).json({ ok: true });

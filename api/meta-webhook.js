@@ -12,6 +12,7 @@ import {
 } from "../lib/meta.js";
 import { claimEvent } from "../lib/store.js";
 import { handleIncomingMessage } from "../lib/pipeline.js";
+import { alertOwner } from "../lib/alerts.js";
 
 export const config = {
   api: { bodyParser: false },
@@ -56,7 +57,14 @@ async function handleWhatsAppChange(value) {
     const contact = (value.contacts ?? []).find((c) => c.wa_id === msg.from);
     const customerName = contact?.profile?.name ?? null;
 
-    await handleIncomingMessage({ business, platform: "whatsapp", customerId: msg.from, customerName, message, send });
+    try {
+      await handleIncomingMessage({ business, platform: "whatsapp", customerId: msg.from, customerName, message, send });
+    } catch (err) {
+      // One bad message shouldn't sink the rest of this batch -- log, page
+      // the owner, and move on to the next message.
+      console.error(`[meta-webhook:whatsapp:${business.slug}] pipeline error`, err);
+      await alertOwner(business, `[${business.label}] Bot error (whatsapp): ${err.message}`);
+    }
   }
 }
 
@@ -95,7 +103,14 @@ async function handleGraphMessaging(platform, pageId, events) {
 
     const customerName = await getGraphProfileName(pageAccessToken, event.sender.id);
 
-    await handleIncomingMessage({ business, platform, customerId: event.sender.id, customerName, message, send });
+    try {
+      await handleIncomingMessage({ business, platform, customerId: event.sender.id, customerName, message, send });
+    } catch (err) {
+      // One bad message shouldn't sink the rest of this batch -- log, page
+      // the owner, and move on to the next message.
+      console.error(`[meta-webhook:${platform}:${business.slug}] pipeline error`, err);
+      await alertOwner(business, `[${business.label}] Bot error (${platform}): ${err.message}`);
+    }
   }
 }
 
