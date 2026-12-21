@@ -24,6 +24,7 @@ export default async function handler(req, res) {
     --card: #15181c;
     --border: #2a2f36;
     --accent: #7aa2ff;
+    --glow: #f5c84c;
   }
   @media (prefers-color-scheme: light) {
     :root {
@@ -33,6 +34,7 @@ export default async function handler(req, res) {
       --card: #ffffff;
       --border: #e2e5e9;
       --accent: #3a5ed8;
+      --glow: #c7922b;
     }
   }
   * { box-sizing: border-box; }
@@ -63,6 +65,27 @@ export default async function handler(req, res) {
     border-radius: 4px;
     padding: 1px 6px;
   }
+  .trace { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 12px 0 8px; }
+  .trace-row { display: flex; gap: 6px; }
+  .trace-row .trace-node { flex: 1; }
+  .trace-node {
+    text-align: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted);
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .trace-node.active {
+    color: #1a1406;
+    background: var(--glow);
+    border-color: var(--glow);
+    box-shadow: 0 0 18px var(--glow);
+  }
+  #trace-log { color: var(--muted); font-size: 0.8rem; min-height: 1.2em; }
 </style>
 </head>
 <body>
@@ -75,6 +98,59 @@ export default async function handler(req, res) {
     <li><code>POST /api/telegram/&lt;business-slug&gt;</code> — Telegram webhook, one per business</li>
     <li><code>GET/POST /api/meta-webhook</code> — WhatsApp/Messenger/Instagram webhook, shared across all businesses</li>
   </ul>
+
+  <h2>Live trace</h2>
+  <p class="lede">Pulses as real messages move through the pipeline. Nothing happening? No webhook traffic has hit since this page loaded.</p>
+  <div class="trace">
+    <div class="trace-node" data-stage="message.in">message.in</div>
+    <div class="trace-row">
+      <div class="trace-node" data-stage="text.read">text.read</div>
+      <div class="trace-node" data-stage="voice.decode">voice.decode</div>
+      <div class="trace-node" data-stage="photo.scan">photo.scan</div>
+    </div>
+    <div class="trace-node" data-stage="chat.context">chat.context</div>
+    <div class="trace-node" data-stage="shop.match">shop.match</div>
+    <div class="trace-node" data-stage="check.sure">check.sure</div>
+    <div class="trace-row">
+      <div class="trace-node" data-stage="reply.write">reply.write</div>
+      <div class="trace-node" data-stage="ask.owner">ask.owner</div>
+    </div>
+    <div class="trace-node" data-stage="send">send</div>
+  </div>
+  <div id="trace-log"></div>
+
+  <script>
+    // On first load this replays whatever's still in the trace's 1-hour
+    // window (up to 50 events) as a quick catch-up animation, then settles
+    // into live polling.
+    let lastAt = 0;
+    const logEl = document.getElementById('trace-log');
+
+    function pulse(stage, business, platform) {
+      const el = document.querySelector('[data-stage="' + CSS.escape(stage) + '"]');
+      if (!el) return;
+      el.classList.add('active');
+      setTimeout(function () { el.classList.remove('active'); }, 900);
+      logEl.textContent = business + ' · ' + platform + ' · ' + stage;
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/trace-events');
+        const { events } = await res.json();
+        const fresh = events.filter(function (e) { return e.at > lastAt; });
+        fresh.forEach(function (e, i) {
+          setTimeout(function () { pulse(e.stage, e.business, e.platform); }, i * 200);
+        });
+        if (events.length) {
+          lastAt = Math.max.apply(null, events.map(function (e) { return e.at; }).concat(lastAt));
+        }
+      } catch {}
+    }
+
+    poll();
+    setInterval(poll, 1500);
+  </script>
 </body>
 </html>`);
 }
