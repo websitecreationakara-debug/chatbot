@@ -1,6 +1,6 @@
 import { loadBusinesses } from "../../lib/businesses.js";
 import { searchProducts } from "../../lib/catalogs.js";
-import { draftReply } from "../../lib/llm.js";
+import { draftReply, CLAIMS_PHOTO_RE } from "../../lib/llm.js";
 import { alertOwner } from "../../lib/alerts.js";
 
 // A handful of generic questions real customers actually ask -- enough to
@@ -11,11 +11,6 @@ const TEST_QUERIES = [
   "Can I see a photo of one of your products?",
   "What would you recommend for a beginner?",
 ];
-
-// The model is told never to promise a photo it isn't attaching (see
-// lib/llm.js) -- this is a second, deterministic line of defense that
-// catches it in code instead of trusting the prompt every time.
-const CLAIMS_PHOTO_RE = /\b(here'?s?|attached|sending you|see the)\b[^.!?]*\b(photo|picture|image)\b/i;
 
 function isConfigured(business) {
   const hasCatalog = Boolean(business.productsApi?.secretEnv && process.env[business.productsApi.secretEnv]);
