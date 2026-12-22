@@ -185,10 +185,7 @@ export default async function handler(req, res) {
         <div class="trace-node" data-stage="chat.context">chat.context</div>
         <div class="trace-node" data-stage="shop.match">shop.match</div>
         <div class="trace-node" data-stage="check.sure">check.sure</div>
-        <div class="trace-row">
-          <div class="trace-node" data-stage="reply.write">reply.write</div>
-          <div class="trace-node" data-stage="ask.owner">ask.owner</div>
-        </div>
+        <div class="trace-node" data-stage="reply.write">reply.write</div>
         <div class="trace-node" data-stage="send">send</div>
       </div>
       <div id="trace-log"></div>
@@ -216,10 +213,9 @@ export default async function handler(req, res) {
       'photo.scan': { in: 'message.in', out: 'chat.context', desc: "Product photo described by Claude's vision call (lib/llm.js describeImage)." },
       'chat.context': { in: 'text.read / voice.decode / photo.scan', out: 'shop.match', desc: "Message appended to the customer's Redis-backed conversation history (lib/store.js appendHistory)." },
       'shop.match': { in: 'chat.context', out: 'check.sure', desc: "Query searched against the business's product catalog (lib/catalogs.js searchProducts)." },
-      'check.sure': { in: 'shop.match', out: 'reply.write or ask.owner', desc: 'Claude drafts a reply with a 0-1 confidence score; below 0.6 routes to ask.owner instead of guessing.' },
-      'reply.write': { in: 'check.sure (confident)', out: 'send', desc: 'Confident draft reply is sent straight to the customer.' },
-      'ask.owner': { in: 'check.sure (low confidence)', out: 'send', desc: 'Reply is held; the owner is paged on Telegram instead of guessing.' },
-      'send': { in: 'reply.write / ask.owner', out: 'customer', desc: 'Reply delivered back over the originating channel (lib/telegram.js / lib/meta.js).' },
+      'check.sure': { in: 'shop.match', out: 'reply.write', desc: 'Gemini drafts a reply with a 0-1 confidence score and picks whether to attach a product photo.' },
+      'reply.write': { in: 'check.sure', out: 'send', desc: 'The draft reply is sent to the customer, or a generic fallback if the pipeline hit an error or the draft wrongly claimed a photo with none attached.' },
+      'send': { in: 'reply.write', out: 'customer', desc: 'Reply delivered back over the originating channel (lib/telegram.js / lib/meta.js).' },
     };
 
     // Customer names are attacker-controlled (set via their Telegram/Meta
